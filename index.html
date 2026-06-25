@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>チームブロック抽選</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="app">
+    <header class="app-header">
+      <p class="eyebrow">スマホでかんたん抽選</p>
+      <h1>チームブロック抽選</h1>
+    </header>
+
+    <section class="panel controls" aria-labelledby="inputTitle">
+      <div class="section-heading">
+        <h2 id="inputTitle">参加チーム</h2>
+        <span id="teamCount" class="count-badge">0チーム</span>
+      </div>
+
+      <label class="field">
+        <span>チーム名を1行ずつ入力</span>
+        <textarea id="teamInput" rows="10" placeholder="例）
+青空FC
+さくらSC
+中央クラブ
+東町チーム"></textarea>
+      </label>
+
+      <div class="settings-grid">
+        <label class="field">
+          <span>ブロック数</span>
+          <select id="blockCount">
+            <option value="2">2ブロック</option>
+            <option value="3">3ブロック</option>
+            <option value="4" selected>4ブロック</option>
+            <option value="5">5ブロック</option>
+            <option value="6">6ブロック</option>
+            <option value="7">7ブロック</option>
+            <option value="8">8ブロック</option>
+          </select>
+        </label>
+
+        <button id="sampleButton" class="secondary-button" type="button">例を入れる</button>
+      </div>
+
+      <div class="actions">
+        <button id="drawButton" class="primary-button" type="button">抽選する</button>
+        <button id="clearButton" class="ghost-button" type="button">クリア</button>
+      </div>
+
+      <div class="app-link-panel">
+        <p>スマホで抽選する人には、この抽選用リンクを送ってください。</p>
+        <button id="copyAppLinkButton" class="secondary-button" type="button">抽選用リンクをコピー</button>
+      </div>
+
+      <p id="message" class="message" role="status" aria-live="polite">チーム名を入力して、抽選ボタンを押してください。</p>
+    </section>
+
+    <section id="resultSection" class="results-wrap" aria-labelledby="resultTitle" hidden>
+      <div class="result-header">
+        <div>
+          <p class="eyebrow">抽選結果</p>
+          <h2 id="resultTitle">あみだくじ抽選</h2>
+        </div>
+        <p id="resultSummary" class="result-summary"></p>
+      </div>
+
+      <div id="sharePanel" class="share-panel">
+        <p id="shareStatus" class="share-status">この結果を固定したリンクを共有できます。</p>
+        <div class="share-actions">
+          <input id="shareLink" class="share-link" type="text" readonly aria-label="固定結果の共有リンク">
+          <button id="copyLinkButton" class="secondary-button" type="button">リンクをコピー</button>
+        </div>
+      </div>
+
+      <div id="amida" class="amida" aria-label="あみだくじ"></div>
+      <div id="results" class="results"></div>
+    </section>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
