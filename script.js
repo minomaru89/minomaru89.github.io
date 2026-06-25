@@ -1,17 +1,17 @@
 const teamInput = document.getElementById("teamInput");
+const tournamentInput = document.getElementById("tournamentInput");
 const blockCountSelect = document.getElementById("blockCount");
 const drawButton = document.getElementById("drawButton");
 const clearButton = document.getElementById("clearButton");
 const sampleButton = document.getElementById("sampleButton");
 const copyAppLinkButton = document.getElementById("copyAppLinkButton");
+const copyResultLinkButton = document.getElementById("copyResultLinkButton");
 const teamCount = document.getElementById("teamCount");
 const message = document.getElementById("message");
 const resultSection = document.getElementById("resultSection");
 const resultSummary = document.getElementById("resultSummary");
-const sharePanel = document.getElementById("sharePanel");
-const shareStatus = document.getElementById("shareStatus");
-const shareLink = document.getElementById("shareLink");
-const copyLinkButton = document.getElementById("copyLinkButton");
+const resultTitle = document.getElementById("resultTitle");
+const resultSubTitle = document.getElementById("resultSubTitle");
 const amida = document.getElementById("amida");
 const results = document.getElementById("results");
 
@@ -46,13 +46,14 @@ const blockColors = [
 ];
 
 const localOnlyHosts = ["localhost", "127.0.0.1", "::1"];
+let currentResultShareUrl = "";
 
 teamInput.addEventListener("input", updateTeamCount);
 drawButton.addEventListener("click", drawBlocks);
 clearButton.addEventListener("click", clearAll);
 sampleButton.addEventListener("click", fillSample);
 copyAppLinkButton.addEventListener("click", copyAppLink);
-copyLinkButton.addEventListener("click", copyShareLink);
+copyResultLinkButton.addEventListener("click", copyShareLink);
 
 if (!loadSharedResult()) {
   updateTeamCount();
@@ -90,6 +91,7 @@ function drawBlocks() {
   const rungs = createAmidaRungs(teams.length);
   const payload = {
     version: 1,
+    tournamentName: tournamentInput.value.trim(),
     teams,
     blockCount,
     slots,
@@ -201,13 +203,14 @@ function buildBlocks(assignments, blockCount) {
 function renderPayload(payload, options = {}) {
   const assignments = assignByAmida(payload.teams, payload.slots, payload.rungs);
   const blocks = buildBlocks(assignments, payload.blockCount);
-  renderResults(blocks, payload.teams.length, payload.teams, payload.slots, payload.rungs);
+  renderResults(blocks, payload.teams.length, payload.teams, payload.slots, payload.rungs, payload.tournamentName);
   setShareState(payload, options);
 }
 
-function renderResults(blocks, totalTeams, teams, slots, rungs) {
+function renderResults(blocks, totalTeams, teams, slots, rungs, tournamentName = "") {
   renderAmida(teams, slots, rungs);
   results.innerHTML = "";
+  renderResultTitle(tournamentName);
   resultSummary.textContent = `${totalTeams}チーム / ${blocks.length}ブロック`;
 
   blocks.forEach((blockTeams, index) => {
@@ -251,19 +254,28 @@ function setShareState(payload, options) {
   const shareUrl = options.shareUrl || createShareUrl(payload);
 
   if (options.locked) {
-    sharePanel.hidden = true;
+    currentResultShareUrl = "";
+    copyResultLinkButton.hidden = true;
     document.body.classList.add("is-shared-result");
     document.querySelector(".controls").hidden = true;
   } else if (shareUrl) {
-    sharePanel.hidden = false;
-    shareLink.value = shareUrl;
-    copyLinkButton.disabled = false;
-    shareStatus.textContent = "この結果を固定したリンクを共有できます。";
+    currentResultShareUrl = shareUrl;
+    copyResultLinkButton.hidden = false;
+    copyResultLinkButton.disabled = false;
   } else {
-    sharePanel.hidden = false;
-    shareLink.value = "";
-    copyLinkButton.disabled = true;
-    shareStatus.textContent = "この画面は確認用URLです。GitHub Pagesなどの公開URLで開くと、スマホへ送れる固定リンクを作れます。";
+    currentResultShareUrl = "";
+    copyResultLinkButton.hidden = false;
+    copyResultLinkButton.disabled = true;
+  }
+}
+
+function renderResultTitle(tournamentName) {
+  if (tournamentName) {
+    resultTitle.textContent = tournamentName;
+    resultSubTitle.hidden = false;
+  } else {
+    resultTitle.textContent = "あみだくじ抽選";
+    resultSubTitle.hidden = true;
   }
 }
 
@@ -366,10 +378,13 @@ function hideResults() {
   resultSection.hidden = true;
   amida.innerHTML = "";
   results.innerHTML = "";
-  shareLink.value = "";
+  currentResultShareUrl = "";
+  copyResultLinkButton.hidden = true;
+  renderResultTitle("");
 }
 
 function clearAll() {
+  tournamentInput.value = "";
   teamInput.value = "";
   clearResultHash();
   updateTeamCount();
@@ -379,6 +394,7 @@ function clearAll() {
 }
 
 function fillSample() {
+  tournamentInput.value = "春季交流大会";
   teamInput.value = sampleTeams.join("\n");
   clearResultHash();
   blockCountSelect.value = "4";
@@ -476,17 +492,15 @@ function isValidPayload(payload) {
 }
 
 async function copyShareLink() {
-  if (!shareLink.value) {
+  if (!currentResultShareUrl) {
     return;
   }
 
   try {
-    await navigator.clipboard.writeText(shareLink.value);
-    shareStatus.textContent = "固定リンクをコピーしました。";
+    await navigator.clipboard.writeText(currentResultShareUrl);
+    showMessage("固定結果リンクをコピーしました。", false);
   } catch (error) {
-    shareLink.focus();
-    shareLink.select();
-    shareStatus.textContent = "リンク欄を選択しました。コピーして共有してください。";
+    showMessage(`固定結果リンク: ${currentResultShareUrl}`, false);
   }
 }
 

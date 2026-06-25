@@ -20,6 +20,11 @@
       </div>
 
       <label class="field">
+        <span>大会名</span>
+        <input id="tournamentInput" type="text" maxlength="80" placeholder="例）春季交流大会">
+      </label>
+
+      <label class="field">
         <span>チーム名を1行ずつ入力</span>
         <textarea id="teamInput" rows="10" placeholder="例）
 青空FC
@@ -53,6 +58,7 @@
       <div class="app-link-panel">
         <p>スマホで抽選する人には、この抽選用リンクを送ってください。</p>
         <button id="copyAppLinkButton" class="secondary-button" type="button">抽選用リンクをコピー</button>
+        <button id="copyResultLinkButton" class="secondary-button" type="button" hidden>固定結果リンクをコピー</button>
       </div>
 
       <p id="message" class="message" role="status" aria-live="polite">チーム名を入力して、抽選ボタンを押してください。</p>
@@ -63,16 +69,9 @@
         <div>
           <p class="eyebrow">抽選結果</p>
           <h2 id="resultTitle">あみだくじ抽選</h2>
+          <p id="resultSubTitle" class="result-subtitle" hidden>あみだくじ抽選</p>
         </div>
         <p id="resultSummary" class="result-summary"></p>
-      </div>
-
-      <div id="sharePanel" class="share-panel">
-        <p id="shareStatus" class="share-status">この結果を固定したリンクを共有できます。</p>
-        <div class="share-actions">
-          <input id="shareLink" class="share-link" type="text" readonly aria-label="固定結果の共有リンク">
-          <button id="copyLinkButton" class="secondary-button" type="button">リンクをコピー</button>
-        </div>
       </div>
 
       <div id="amida" class="amida" aria-label="あみだくじ"></div>

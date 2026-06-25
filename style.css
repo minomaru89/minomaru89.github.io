@@ -35,7 +35,8 @@ body {
 
 button,
 select,
-textarea {
+textarea,
+input {
   font: inherit;
 }
 
@@ -59,7 +60,8 @@ button:disabled {
 
 button:focus-visible,
 select:focus-visible,
-textarea:focus-visible {
+textarea:focus-visible,
+input:focus-visible {
   outline: 4px solid rgba(23, 105, 210, 0.22);
   outline-offset: 3px;
 }
@@ -147,7 +149,7 @@ h2 {
 
 textarea,
 select,
-.share-link {
+input {
   width: 100%;
   border: 2px solid var(--line);
   border-radius: 8px;
@@ -161,6 +163,11 @@ textarea {
   padding: 15px;
   line-height: 1.55;
   resize: vertical;
+}
+
+input {
+  min-height: 58px;
+  padding: 0 15px;
 }
 
 select {
@@ -250,33 +257,11 @@ select {
   padding: 9px 14px;
 }
 
-.share-panel {
-  display: grid;
-  gap: 12px;
-  margin-top: 16px;
-  padding: 14px;
-  border: 2px solid #d8e4f6;
-  border-radius: 8px;
-  background: #f7fbff;
-}
-
-.share-status {
-  color: var(--blue-dark);
+.result-subtitle {
+  margin-top: 4px;
+  color: var(--muted);
   font-size: 17px;
-  font-weight: 900;
-  line-height: 1.45;
-}
-
-.share-actions {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 10px;
-}
-
-.share-link {
-  min-height: 56px;
-  padding: 0 13px;
-  font-size: 16px;
+  font-weight: 800;
 }
 
 .amida {
@@ -461,7 +446,6 @@ select {
   .result-header,
   .settings-grid,
   .actions,
-  .share-actions,
   .results {
     grid-template-columns: 1fr;
   }
