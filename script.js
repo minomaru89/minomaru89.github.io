@@ -87,13 +87,16 @@ function drawBlocks() {
     return;
   }
 
-  const slots = createBlockSlots(teams.length, blockCount);
-  const rungs = createAmidaRungs(teams.length);
+  const seed = createSeed();
+  const random = createSeededRandom(seed);
+  const slots = createBlockSlots(teams.length, blockCount, random);
+  const rungs = createAmidaRungs(teams.length, random);
   const payload = {
-    version: 1,
+    version: 2,
     tournamentName: tournamentInput.value.trim(),
     teams,
     blockCount,
+    seed,
     slots,
     rungs,
     createdAt: new Date().toISOString()
@@ -110,16 +113,16 @@ function drawBlocks() {
   }
 }
 
-function shuffle(items) {
+function shuffle(items, random = Math.random) {
   for (let index = items.length - 1; index > 0; index -= 1) {
-    const randomIndex = Math.floor(Math.random() * (index + 1));
+    const randomIndex = Math.floor(random() * (index + 1));
     [items[index], items[randomIndex]] = [items[randomIndex], items[index]];
   }
 
   return items;
 }
 
-function createBlockSlots(teamCount, blockCount) {
+function createBlockSlots(teamCount, blockCount, random = Math.random) {
   const slots = [];
   const baseSize = Math.floor(teamCount / blockCount);
   const extraCount = teamCount % blockCount;
@@ -136,10 +139,10 @@ function createBlockSlots(teamCount, blockCount) {
     }
   }
 
-  return shuffle(slots);
+  return shuffle(slots, random);
 }
 
-function createAmidaRungs(teamCount) {
+function createAmidaRungs(teamCount, random = Math.random) {
   const steps = Math.max(7, Math.min(18, Math.ceil(teamCount * 1.15)));
   const rungs = [];
 
@@ -151,7 +154,7 @@ function createAmidaRungs(teamCount) {
         continue;
       }
 
-      if (Math.random() < 0.34) {
+      if (random() < 0.34) {
         rungs.push({ step, lane });
         usedRows.add(lane);
         usedRows.add(lane + 1);
@@ -160,6 +163,28 @@ function createAmidaRungs(teamCount) {
   }
 
   return rungs;
+}
+
+function createSeed() {
+  if (window.crypto && window.crypto.getRandomValues) {
+    const values = new Uint32Array(1);
+    window.crypto.getRandomValues(values);
+    return values[0];
+  }
+
+  return Math.floor(Math.random() * 0xffffffff);
+}
+
+function createSeededRandom(seed) {
+  let value = seed >>> 0;
+
+  return () => {
+    value = (value + 0x6d2b79f5) >>> 0;
+    let result = value;
+    result = Math.imul(result ^ (result >>> 15), result | 1);
+    result ^= result + Math.imul(result ^ (result >>> 7), result | 61);
+    return ((result ^ (result >>> 14)) >>> 0) / 4294967296;
+  };
 }
 
 function assignByAmida(teams, slots, rungs) {
@@ -404,7 +429,7 @@ function fillSample() {
 
 function createShareUrl(payload) {
   const appUrl = createAppUrl();
-  return appUrl ? `${appUrl}#result=${encodePayload(payload)}` : "";
+  return appUrl ? `${appUrl}#result=${encodePayload(toCompactPayload(payload))}` : "";
 }
 
 function createAppUrl() {
@@ -446,7 +471,7 @@ function loadSharedResult() {
   }
 
   try {
-    const payload = decodePayload(match[1]);
+    const payload = normalizePayload(decodePayload(match[1]));
 
     if (!isValidPayload(payload)) {
       throw new Error("invalid payload");
@@ -465,8 +490,40 @@ function loadSharedResult() {
   }
 }
 
+function toCompactPayload(payload) {
+  return [
+    2,
+    payload.tournamentName || "",
+    payload.blockCount,
+    payload.seed,
+    payload.teams
+  ];
+}
+
+function normalizePayload(payload) {
+  if (Array.isArray(payload) && payload[0] === 2) {
+    const tournamentName = String(payload[1] || "");
+    const blockCount = Number(payload[2]);
+    const seed = Number(payload[3]);
+    const teams = Array.isArray(payload[4]) ? payload[4].map((team) => String(team)) : [];
+    const random = createSeededRandom(seed);
+
+    return {
+      version: 2,
+      tournamentName,
+      teams,
+      blockCount,
+      seed,
+      slots: createBlockSlots(teams.length, blockCount, random),
+      rungs: createAmidaRungs(teams.length, random)
+    };
+  }
+
+  return payload;
+}
+
 function isValidPayload(payload) {
-  if (!payload || payload.version !== 1) {
+  if (!payload || ![1, 2].includes(payload.version)) {
     return false;
   }
 
