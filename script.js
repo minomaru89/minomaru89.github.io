@@ -55,8 +55,12 @@ sampleButton.addEventListener("click", fillSample);
 copyAppLinkButton.addEventListener("click", copyAppLink);
 copyResultLinkButton.addEventListener("click", copyShareLink);
 
-if (!loadSharedResult()) {
-  updateTeamCount();
+initializeApp();
+
+async function initializeApp() {
+  if (!(await loadSharedResult())) {
+    updateTeamCount();
+  }
 }
 
 function getTeams() {
@@ -71,7 +75,7 @@ function updateTeamCount() {
   teamCount.textContent = `${count}チーム`;
 }
 
-function drawBlocks() {
+async function drawBlocks() {
   const teams = getTeams();
   const blockCount = Number(blockCountSelect.value);
 
@@ -104,7 +108,7 @@ function drawBlocks() {
 
   renderPayload(payload, {
     locked: false,
-    shareUrl: createShareUrl(payload)
+    shareUrl: await createShareUrl(payload)
   });
   if (createAppUrl()) {
     showMessage("抽選が完了しました。固定リンクをコピーして共有できます。", false);
@@ -427,9 +431,9 @@ function fillSample() {
   showMessage("16チームの例を入力しました。", false);
 }
 
-function createShareUrl(payload) {
+async function createShareUrl(payload) {
   const appUrl = createAppUrl();
-  return appUrl ? `${appUrl}#result=${encodePayload(toCompactPayload(payload))}` : "";
+  return appUrl ? `${appUrl}#r=${await encodePayload(toCompactPayload(payload))}` : "";
 }
 
 function createAppUrl() {
@@ -440,9 +444,55 @@ function createAppUrl() {
   return `${location.origin}${location.pathname}`;
 }
 
-function encodePayload(payload) {
+async function encodePayload(payload) {
   const json = JSON.stringify(payload);
-  const bytes = new TextEncoder().encode(json);
+  const base64Payload = `b.${encodeBase64Url(json)}`;
+  const compressedPayload = await encodeCompressedPayload(json);
+
+  if (compressedPayload && compressedPayload.length < base64Payload.length) {
+    return compressedPayload;
+  }
+
+  return base64Payload;
+}
+
+async function decodePayload(encoded) {
+  if (encoded.startsWith("g.")) {
+    return JSON.parse(await decodeCompressedPayload(encoded.slice(2)));
+  }
+
+  if (encoded.startsWith("b.")) {
+    return JSON.parse(decodeBase64Url(encoded.slice(2)));
+  }
+
+  return JSON.parse(decodeBase64Url(encoded));
+}
+
+async function encodeCompressedPayload(text) {
+  if (!("CompressionStream" in window)) {
+    return "";
+  }
+
+  try {
+    const stream = new Blob([text]).stream().pipeThrough(new CompressionStream("gzip"));
+    const buffer = await new Response(stream).arrayBuffer();
+    return `g.${bytesToBase64Url(new Uint8Array(buffer))}`;
+  } catch (error) {
+    return "";
+  }
+}
+
+async function decodeCompressedPayload(encoded) {
+  if (!("DecompressionStream" in window)) {
+    throw new Error("compressed links are not supported in this browser");
+  }
+
+  const bytes = base64UrlToBytes(encoded);
+  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+  return new Response(stream).text();
+}
+
+function bytesToBase64Url(bytes) {
   let binary = "";
 
   bytes.forEach((byte) => {
@@ -455,23 +505,44 @@ function encodePayload(payload) {
     .replace(/=+$/g, "");
 }
 
-function decodePayload(encoded) {
+function base64UrlToBytes(encoded) {
+  const base64 = encoded.replace(/-/g, "+").replace(/_/g, "/");
+  const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, "=");
+  const binary = atob(padded);
+  return Uint8Array.from(binary, (character) => character.charCodeAt(0));
+}
+
+function encodeBase64Url(text) {
+  const bytes = new TextEncoder().encode(text);
+  let binary = "";
+
+  bytes.forEach((byte) => {
+    binary += String.fromCharCode(byte);
+  });
+
+  return btoa(binary)
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/g, "");
+}
+
+function decodeBase64Url(encoded) {
   const base64 = encoded.replace(/-/g, "+").replace(/_/g, "/");
   const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, "=");
   const binary = atob(padded);
   const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
-  return JSON.parse(new TextDecoder().decode(bytes));
+  return new TextDecoder().decode(bytes);
 }
 
-function loadSharedResult() {
-  const match = location.hash.match(/^#result=(.+)$/);
+async function loadSharedResult() {
+  const match = location.hash.match(/^#(?:result|r)=(.+)$/);
 
   if (!match) {
     return false;
   }
 
   try {
-    const payload = normalizePayload(decodePayload(match[1]));
+    const payload = normalizePayload(await decodePayload(match[1]));
 
     if (!isValidPayload(payload)) {
       throw new Error("invalid payload");
